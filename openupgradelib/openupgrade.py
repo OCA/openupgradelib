@@ -202,6 +202,7 @@ __all__ = [
     "get_model2table",
     "get_field2column_type",
     "get_many2one_references",
+    "get_model_name_columns",
     "m2o_to_x2m",
     "float_to_integer",
     "message",
@@ -1012,6 +1013,45 @@ def rename_tables(cr, table_spec):
             )
 
 
+def get_model_name_columns(cr):
+    """Return the (table, column) pairs of the database holding a model name
+    without a record id next to it (those are returned by
+    get_many2one_references), skipping the tables of modules not installed
+    and the columns of other versions."""
+    model_name_columns = [
+        ("base_import_mapping", "res_model"),  # base_import
+        ("card_campaign", "res_model"),  # marketing_card
+        ("email_template", "model"),  # email_template <= 8.0
+        ("ir_act_client", "res_model"),  # base
+        ("ir_act_report_xml", "model"),  # base
+        ("ir_act_server", "model_name"),  # base
+        ("ir_act_window", "res_model"),  # base
+        ("ir_act_window", "src_model"),  # base <= 12.0
+        ("ir_cron", "model"),  # base <= 10.0
+        ("ir_exports", "resource"),  # base
+        ("ir_filters", "model_id"),  # base
+        ("ir_model_fields_anonymization", "model_name"),  # anonymization <= 11.0
+        ("ir_ui_view", "model"),  # base
+        ("ir_values", "model"),  # base <= 10.0
+        ("mail_activity_type", "res_model"),  # mail
+        ("mail_message_subtype", "res_model"),  # mail
+        ("mail_template", "model"),  # mail
+        ("sms_template", "model"),  # sms
+    ]
+    cr.execute(
+        """
+        SELECT table_name, column_name
+        FROM information_schema.columns
+        WHERE table_schema = current_schema()
+            AND (table_name, column_name) IN %s
+            AND data_type IN ('character varying', 'text')
+        ORDER BY table_name, column_name
+        """,
+        (tuple(model_name_columns),),
+    )
+    return cr.fetchall()
+
+
 def rename_models(cr, model_spec):
     """
     Rename models. Typically called in the pre script.
@@ -1025,6 +1065,7 @@ def rename_models(cr, model_spec):
     you need to call `rename_tables` method.
     """
     many2one_references = get_many2one_references(cr)
+    model_name_columns = get_model_name_columns(cr)
     for (old, new) in model_spec:
         logger.info("model %s: renaming to %s", old, new)
         _old = old.replace(".", "_")
@@ -1089,14 +1130,6 @@ def rename_models(cr, model_spec):
                 "WHERE name LIKE %s",
                 (new, old + ",%"),
             )
-        logged_query(
-            cr,
-            "UPDATE ir_filters SET model_id = %s WHERE model_id = %s",
-            (
-                new,
-                old,
-            ),
-        )
         logged_query(
             cr,
             "SELECT id FROM ir_model_fields "
@@ -1175,57 +1208,14 @@ def rename_models(cr, model_spec):
                 },
                 skip_no_result=True,
             )
-        # Update export profiles references
-        logged_query(
-            cr,
-            "UPDATE ir_exports SET resource = %s WHERE resource = %s",
-            (new, old),
-        )
-        if column_exists(cr, "ir_act_server", "model_name"):
-            # model_name is a related field that in v11 becomes stored
+        for table, column in model_name_columns:
             logged_query(
                 cr,
-                "UPDATE ir_act_server SET model_name = %s WHERE model_name = %s",
-                (
-                    new,
-                    old,
+                sql.SQL("UPDATE {table} SET {column} = %s WHERE {column} = %s").format(
+                    table=sql.Identifier(table), column=sql.Identifier(column)
                 ),
-            )
-        if is_module_installed(cr, "email_template"):
-            if table_exists(cr, "email_template") and column_exists(
-                cr, "email_template", "model"
-            ):
-                logged_query(
-                    cr,
-                    "UPDATE email_template SET model=%s where model=%s",
-                    (new, old),
-                )
-        if is_module_installed(cr, "mail"):
-            # fortunately, the data model didn't change up to now
-            if table_exists(cr, "mail_message_subtype"):
-                logged_query(
-                    cr,
-                    "UPDATE mail_message_subtype SET res_model=%s "
-                    "where res_model=%s",
-                    (new, old),
-                )
-            if table_exists(cr, "mail_template"):
-                logged_query(
-                    cr,
-                    "UPDATE mail_template SET model=%s where model=%s",
-                    (new, old),
-                )
-        if column_exists(cr, "rating_rating", "parent_res_model"):
-            logged_query(
-                cr,
-                "UPDATE rating_rating SET parent_res_model=%s where parent_res_model=%s",
                 (new, old),
-            )
-        if is_module_installed(cr, "marketing_card"):
-            logged_query(
-                cr,
-                "UPDATE card_campaign SET res_model=%s where res_model=%s",
-                (new, old),
+                skip_no_result=True,
             )
 
     # TODO: signal where the model occurs in references to ir_model
