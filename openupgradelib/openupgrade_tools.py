@@ -53,10 +53,8 @@ def convert_html_fragment(html_string, replacements, pretty_print=True):
     :param str xml_string:
         XML string object.
 
-    :param iterable[*dict] replacements:
-        The spec is any iterable full of dicts with this format:
-
-        .. code-block:: python
+    :param iterable[dict] replacements:
+        The spec is any iterable full of dicts with this format::
 
             {
                 # This key is required, to find matching nodes
@@ -68,7 +66,7 @@ def convert_html_fragment(html_string, replacements, pretty_print=True):
                 # Other keys are kwargs for ``convert_xml_node()``.
                 "class_rm": "item",
                 "class_add": "carousel-item",
-            },
+            }
 
     :param bool pretty_print:
         Indicates if the returned XML string should be indented.
@@ -134,7 +132,7 @@ def convert_xml_node(
 ):
     """Apply conversions to an XML node.
 
-    All parameters except :param:`node` can be a callable that return the
+    All parameters except ``node`` can be a callable that return the
     expected type as specified in each of them below.
 
     The callable would be called with these **keyword-only** arguments:
@@ -153,7 +151,7 @@ def convert_xml_node(
         Attributes to add.
 
         If the attribute is present, it won't be overwritten unless you add
-        it also to :param:`attr_rm`.
+        it also to ``attr_rm``.
 
     :param set attr_rm:
         Attributes to remove.
@@ -171,7 +169,7 @@ def convert_xml_node(
         ``<div style="background-color:gray;display:none/>``.
 
         If the style is present, it won't be overwritten unless you add
-        it also to :param:`style_rm`.
+        it also to ``style_rm``.
 
     :param set style_rm:
         CSS styles to remove from the node (for HTML nodes). I.e.,
@@ -183,7 +181,7 @@ def convert_xml_node(
         Use it to alter the element tag.
 
     :param str wrap:
-        XML element that will wrap the :param:`node`.
+        XML element that will wrap the ``node``.
 
     :param dict attr_rp:
         Specify a dict of attribute to replace from old to the new one
