@@ -1938,8 +1938,6 @@ def logged_query(cr, query, args=None, skip_no_result=False):
     :param skip_no_result: If True, then logging details are only shown
       if there are affected records.
     """
-    if args is None:
-        args = ()
     args = tuple(args) if type(args) == list else args
     log_level = _logging_module.DEBUG
     log_msg = False
