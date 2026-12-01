@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenUpgrade API &mdash; OpenUpgrade Library 0.1.dev1+g98f39b223 documentation</title>
+  <title>OpenUpgrade API &mdash; OpenUpgrade Library 0.1.dev1+g90a83fd4f documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=b8894fb8"></script>
+      <script src="_static/documentation_options.js?v=f80f6b3f"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -104,6 +104,22 @@
 <li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade.update_module_names"><code class="docutils literal notranslate"><span class="pre">update_module_names()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade.update_workflow_workitems"><code class="docutils literal notranslate"><span class="pre">update_workflow_workitems()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade.warn_possible_dataloss"><code class="docutils literal notranslate"><span class="pre">warn_possible_dataloss()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#module-openupgradelib.openupgrade_tools">Tools</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade_tools.column_exists"><code class="docutils literal notranslate"><span class="pre">column_exists()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade_tools.convert_html_fragment"><code class="docutils literal notranslate"><span class="pre">convert_html_fragment()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade_tools.convert_html_replacement_class_shortcut"><code class="docutils literal notranslate"><span class="pre">convert_html_replacement_class_shortcut()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade_tools.convert_xml_node"><code class="docutils literal notranslate"><span class="pre">convert_xml_node()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade_tools.invalidate_cache"><code class="docutils literal notranslate"><span class="pre">invalidate_cache()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade_tools.not_html_empty_where_clause"><code class="docutils literal notranslate"><span class="pre">not_html_empty_where_clause()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade_tools.replace_html_replacement_attr_shortcut"><code class="docutils literal notranslate"><span class="pre">replace_html_replacement_attr_shortcut()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade_tools.replace_html_replacement_class_rp_by_inline_shortcut"><code class="docutils literal notranslate"><span class="pre">replace_html_replacement_class_rp_by_inline_shortcut()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade_tools.table_exists"><code class="docutils literal notranslate"><span class="pre">table_exists()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#merging-records">Merging records</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#openupgradelib.openupgrade_merge_records.merge_records"><code class="docutils literal notranslate"><span class="pre">merge_records()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#methods-for-openupgrade-7-0">Methods for OpenUpgrade 7.0</a><ul>
@@ -1268,6 +1284,220 @@ Use orm, so call from the post script.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 7.0.</span></p>
 </div>
+</dd></dl>
+
+</section>
+<section id="module-openupgradelib.openupgrade_tools">
+<span id="tools"></span><h2>Tools<a class="headerlink" href="#module-openupgradelib.openupgrade_tools" title="Link to this heading"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="openupgradelib.openupgrade_tools.column_exists">
+<span class="sig-prename descclassname"><span class="pre">openupgradelib.openupgrade_tools.</span></span><span class="sig-name descname"><span class="pre">column_exists</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">table</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">column</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#openupgradelib.openupgrade_tools.column_exists" title="Link to this definition"></a></dt>
+<dd><p>Check whether a certain column exists</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="openupgradelib.openupgrade_tools.convert_html_fragment">
+<span class="sig-prename descclassname"><span class="pre">openupgradelib.openupgrade_tools.</span></span><span class="sig-name descname"><span class="pre">convert_html_fragment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">html_string</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">replacements</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pretty_print</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#openupgradelib.openupgrade_tools.convert_html_fragment" title="Link to this definition"></a></dt>
+<dd><p>Get a string that contains XML and apply replacements to it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>xml_string</strong> (<em>str</em>) – XML string object.</p></li>
+<li><p><strong>replacements</strong> (<em>iterable</em><em>[</em><em>dict</em><em>]</em>) – <p>The spec is any iterable full of dicts with this format:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="c1"># This key is required, to find matching nodes</span>
+    <span class="s2">"selector"</span><span class="p">:</span> <span class="s2">".carousel .item"</span><span class="p">,</span>
+
+    <span class="c1"># This is the default. Use ``xpath`` to select with XPath</span>
+    <span class="s2">"selector_mode"</span><span class="p">:</span> <span class="s2">"css"</span><span class="p">,</span>
+
+    <span class="c1"># Other keys are kwargs for ``convert_xml_node()``.</span>
+    <span class="s2">"class_rm"</span><span class="p">:</span> <span class="s2">"item"</span><span class="p">,</span>
+    <span class="s2">"class_add"</span><span class="p">:</span> <span class="s2">"carousel-item"</span><span class="p">,</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</p></li>
+<li><p><strong>pretty_print</strong> (<em>bool</em>) – Indicates if the returned XML string should be indented.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return str<span class="colon">:</span></dt>
+<dd class="field-even"><p>Converted XML string.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="openupgradelib.openupgrade_tools.convert_html_replacement_class_shortcut">
+<span class="sig-prename descclassname"><span class="pre">openupgradelib.openupgrade_tools.</span></span><span class="sig-name descname"><span class="pre">convert_html_replacement_class_shortcut</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">class_rm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">class_add</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#openupgradelib.openupgrade_tools.convert_html_replacement_class_shortcut" title="Link to this definition"></a></dt>
+<dd><p>Shortcut to create a class replacement spec.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>class_rm</strong> (<em>str</em>) – Space-separated string with classes to remove. If a selector kwarg
+is not provided, these will be transformed to a selector, effectively
+generating a class replacement result. For example, if this parameter
+is <code class="docutils literal notranslate"><span class="pre">&quot;label</span> <span class="pre">badge&quot;</span></code>, the default selector will be <code class="docutils literal notranslate"><span class="pre">&quot;.label.badge&quot;</span></code>.</p></li>
+<li><p><strong>class_add</strong> (<em>str</em>) – Space-separated string with classes to add.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return dict<span class="colon">:</span></dt>
+<dd class="field-even"><p>Generated spec, to be included in a list of replacements to be
+passed to <code class="xref py py-meth docutils literal notranslate"><span class="pre">convert_xml_fragment()</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="openupgradelib.openupgrade_tools.convert_xml_node">
+<span class="sig-prename descclassname"><span class="pre">openupgradelib.openupgrade_tools.</span></span><span class="sig-name descname"><span class="pre">convert_xml_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attr_add</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attr_rm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({})</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">class_add</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">class_rm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">style_add</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">style_rm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({})</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tag</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wrap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attr_rp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">class_rp_by_inline</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#openupgradelib.openupgrade_tools.convert_xml_node" title="Link to this definition"></a></dt>
+<dd><p>Apply conversions to an XML node.</p>
+<p>All parameters except <code class="docutils literal notranslate"><span class="pre">node</span></code> can be a callable that return the
+expected type as specified in each of them below.</p>
+<p>The callable would be called with these <strong>keyword-only</strong> arguments:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">attrs</span></code>: A <code class="docutils literal notranslate"><span class="pre">dict</span></code> of the original attributes in the node.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">classes</span></code>: A <code class="docutils literal notranslate"><span class="pre">set</span></code> of the original classes in the node.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">styles</span></code>: A <code class="docutils literal notranslate"><span class="pre">dict</span></code> of the original styles in the node.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tag</span></code>: A <code class="docutils literal notranslate"><span class="pre">str</span></code> indicating the original node tag.</p></li>
+</ul>
+<p>Each one of them has the same type as the expected type</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>node</strong> (<em>lxml.etree.Element</em>) – Node to be modified.</p></li>
+<li><p><strong>attr_add</strong> (<em>dict</em>) – <p>Attributes to add.</p>
+<p>If the attribute is present, it won’t be overwritten unless you add
+it also to <code class="docutils literal notranslate"><span class="pre">attr_rm</span></code>.</p>
+</p></li>
+<li><p><strong>attr_rm</strong> (<em>set</em>) – Attributes to remove.</p></li>
+<li><p><strong>class_add</strong> (<em>str</em>) – Space-separated list of classes to add (for HTML nodes).</p></li>
+<li><p><strong>class_rm</strong> (<em>str</em>) – Space-separated list of classes to remove (for HTML nodes).</p></li>
+<li><p><strong>style_add</strong> (<em>dict</em>) – <p>CSS styles to be added inline to the node (for HTML nodes). I.e.,
+if you pass <code class="docutils literal notranslate"><span class="pre">{&quot;display&quot;:</span> <span class="pre">&quot;none&quot;}</span></code>,
+a <code class="docutils literal notranslate"><span class="pre">&lt;div</span> <span class="pre">style=&quot;background-color:gray/&gt;</span></code> node would become
+<code class="docutils literal notranslate"><span class="pre">&lt;div</span> <span class="pre">style=&quot;background-color:gray;display:none/&gt;</span></code>.</p>
+<p>If the style is present, it won’t be overwritten unless you add
+it also to <code class="docutils literal notranslate"><span class="pre">style_rm</span></code>.</p>
+</p></li>
+<li><p><strong>style_rm</strong> (<em>set</em>) – CSS styles to remove from the node (for HTML nodes). I.e.,
+if you pass <code class="docutils literal notranslate"><span class="pre">{&quot;display&quot;}</span></code>,
+a <code class="docutils literal notranslate"><span class="pre">&lt;div</span> <span class="pre">style=&quot;background-color:gray;display:none/&gt;</span></code> node
+would become <code class="docutils literal notranslate"><span class="pre">&lt;div</span> <span class="pre">style=&quot;background-color:gray/&gt;</span></code>.</p></li>
+<li><p><strong>tag</strong> (<em>str</em>) – Use it to alter the element tag.</p></li>
+<li><p><strong>wrap</strong> (<em>str</em>) – XML element that will wrap the <code class="docutils literal notranslate"><span class="pre">node</span></code>.</p></li>
+<li><p><strong>attr_rp</strong> (<em>dict</em>) – Specify a dict of attribute to replace from old to the new one
+Ex: {“data-toggle”: “data-bs-togle”} (typical case when convert BS4 to BS5 in odoo 16)</p></li>
+<li><p><strong>class_rp_by_inline</strong> (<em>dict</em>) – Specify a dict of class to replace with inline css
+Ex: {“text-justify”: [“text-align: justify”, “anothor_inline”]}
+(BS5 has removed text-justify class)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="openupgradelib.openupgrade_tools.invalidate_cache">
+<span class="sig-prename descclassname"><span class="pre">openupgradelib.openupgrade_tools.</span></span><span class="sig-name descname"><span class="pre">invalidate_cache</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flush</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#openupgradelib.openupgrade_tools.invalidate_cache" title="Link to this definition"></a></dt>
+<dd><p>Version-independent cache invalidation.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>flush</strong> – whether pending updates should be flushed before invalidation.
+It is <code class="docutils literal notranslate"><span class="pre">True</span></code> by default, which ensures cache consistency.
+Do not use this parameter unless you know what you are doing.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="openupgradelib.openupgrade_tools.not_html_empty_where_clause">
+<span class="sig-prename descclassname"><span class="pre">openupgradelib.openupgrade_tools.</span></span><span class="sig-name descname"><span class="pre">not_html_empty_where_clause</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">column</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#openupgradelib.openupgrade_tools.not_html_empty_where_clause" title="Link to this definition"></a></dt>
+<dd><p>Add this where clause to your query to optimize when to deal with an html record
+value or not. Follows the same rules as odoo.tools.is_html_empty</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>column</strong> (<em>string</em>)</p>
+</dd>
+<dt class="field-even">Return string<span class="colon">:</span></dt>
+<dd class="field-even"><p>The where clause for the html column ready to select only values with content.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="openupgradelib.openupgrade_tools.replace_html_replacement_attr_shortcut">
+<span class="sig-prename descclassname"><span class="pre">openupgradelib.openupgrade_tools.</span></span><span class="sig-name descname"><span class="pre">replace_html_replacement_attr_shortcut</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">attr_rp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#openupgradelib.openupgrade_tools.replace_html_replacement_attr_shortcut" title="Link to this definition"></a></dt>
+<dd><p>Shortcut to replace an attribute spec.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>attr_rp</strong> (<em>dict</em>) – EX: {‘data-toggle’: ‘data-bs-toggle’}
+Where the ‘key’ is the attribute will be replaced by the ‘value’</p>
+</dd>
+<dt class="field-even">Return dict<span class="colon">:</span></dt>
+<dd class="field-even"><p>Generated spec, to be included in a list of replacements to be
+passed to <code class="xref py py-meth docutils literal notranslate"><span class="pre">convert_xml_fragment()</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="openupgradelib.openupgrade_tools.replace_html_replacement_class_rp_by_inline_shortcut">
+<span class="sig-prename descclassname"><span class="pre">openupgradelib.openupgrade_tools.</span></span><span class="sig-name descname"><span class="pre">replace_html_replacement_class_rp_by_inline_shortcut</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">class_rp_by_inline</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#openupgradelib.openupgrade_tools.replace_html_replacement_class_rp_by_inline_shortcut" title="Link to this definition"></a></dt>
+<dd><p>Shortcut to replace an attribute spec.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>attr_rp</strong> (<em>dict</em>) – EX: {‘data-toggle’: ‘data-bs-toggle’}
+Where the ‘key’ is the attribute will be replaced by the ‘value’</p>
+</dd>
+<dt class="field-even">Return dict<span class="colon">:</span></dt>
+<dd class="field-even"><p>Generated spec, to be included in a list of replacements to be
+passed to <code class="xref py py-meth docutils literal notranslate"><span class="pre">convert_xml_fragment()</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="openupgradelib.openupgrade_tools.table_exists">
+<span class="sig-prename descclassname"><span class="pre">openupgradelib.openupgrade_tools.</span></span><span class="sig-name descname"><span class="pre">table_exists</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">table</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#openupgradelib.openupgrade_tools.table_exists" title="Link to this definition"></a></dt>
+<dd><p>Check whether a certain table or view exists</p>
+</dd></dl>
+
+</section>
+<section id="merging-records">
+<h2>Merging records<a class="headerlink" href="#merging-records" title="Link to this heading"></a></h2>
+<p>A common difficult problem is merging multiple records.</p>
+<dl class="py function" id="module-openupgradelib.openupgrade_merge_records">
+<dt class="sig sig-object py" id="openupgradelib.openupgrade_merge_records.merge_records">
+<span class="sig-prename descclassname"><span class="pre">openupgradelib.openupgrade_merge_records.</span></span><span class="sig-name descname"><span class="pre">merge_records</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">record_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_record_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field_spec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'orm'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delete</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclude_columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_table</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#openupgradelib.openupgrade_merge_records.merge_records" title="Link to this definition"></a></dt>
+<dd><p>Merge several records into the target one.</p>
+<p>NOTE: This should be executed in end migration scripts for assuring that
+all the possible relations are loaded and changed. Tested on v10/v11.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – Environment variable</p></li>
+<li><p><strong>model_name</strong> – Name of the model of the records to merge</p></li>
+<li><p><strong>record_ids</strong> – List of IDS of records that are going to be merged.</p></li>
+<li><p><strong>target_record_id</strong> – ID of the record where the rest records are going
+to be merge in.</p></li>
+<li><p><strong>field_spec</strong> – Dictionary with field names as keys and forced operation
+to perform as values. If a field is not present here, default operation
+will be performed. See _adjust_merged_values_orm method doc for all the
+available operators.</p></li>
+<li><p><strong>method</strong> – Specify how to perform operations. By default or specifying
+‘orm’, operations will be performed with ORM, maybe slower, but safer, as
+related and computed fields will be recomputed on changes, and all
+constraints will be checked.</p></li>
+<li><p><strong>delete</strong> – If set, the source ids will be unlinked.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Exclude_columns<span class="colon">:</span></dt>
+<dd class="field-even"><p>list of tuples (table, column) that will be ignored.</p>
+</dd>
+<dt class="field-odd">Model_table<span class="colon">:</span></dt>
+<dd class="field-odd"><p>name of the model table. If not provided, got through ORM.</p>
+</dd>
+</dl>
 </dd></dl>
 
 </section>
