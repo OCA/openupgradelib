@@ -21,6 +21,20 @@ General methods
 .. automodule:: openupgradelib.openupgrade
    :members:
 
+Tools
+-----
+
+.. automodule:: openupgradelib.openupgrade_tools
+   :members:
+
+Merging records
+---------------
+
+A common difficult problem is merging multiple records.
+
+.. automodule:: openupgradelib.openupgrade_merge_records
+   :members:
+
 Methods for OpenUpgrade 7.0
 ---------------------------
 

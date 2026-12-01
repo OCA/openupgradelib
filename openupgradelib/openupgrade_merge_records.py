@@ -22,6 +22,11 @@ logger = logging.getLogger("OpenUpgrade")
 logger.setLevel(logging.DEBUG)
 
 
+__all__ = [
+    "merge_records",
+]
+
+
 def _change_foreign_key_refs(
     env,
     model_name,
