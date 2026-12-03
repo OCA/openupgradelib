@@ -335,6 +335,68 @@ class TestOpenupgradelib(unittest.TestCase):
             )
             self.assertEqual(self.cr.fetchone()[0], "openupgradelib.new")
 
+    def test_merge_models(self):
+        """Window actions and filters pointing to a merged model follow it,
+        but not the views, which use the fields of the old model, so the
+        actions stop using them."""
+        action = self.env.ref("base.action_res_users")
+        ir_filter = self.env["ir.filters"].create(
+            {"name": "test filter", "model_id": "res.users"}
+        )
+        views = action.view_id | action.search_view_id | action.view_ids.view_id
+        self.assertEqual(len(views), 3)
+        query_sql = psycopg2.sql.SQL
+        for table, column, ids in (
+            ("ir_act_window", "res_model", action.ids),
+            ("ir_ui_view", "model", views.ids),
+            ("ir_filters", "model_id", ir_filter.ids),
+        ):
+            self.cr.execute(
+                query_sql(
+                    "UPDATE {} SET {} = 'openupgradelib.old' WHERE id IN %s"
+                ).format(
+                    psycopg2.sql.Identifier(table), psycopg2.sql.Identifier(column)
+                ),
+                (tuple(ids),),
+            )
+        has_binding = openupgrade.version_info[0] > 10
+        if has_binding:
+            old_ir_model = self.env["ir.model"]._get("res.partner.category")
+            self.cr.execute(
+                "UPDATE ir_model SET model = 'openupgradelib.old' WHERE id = %s",
+                (old_ir_model.id,),
+            )
+            self.cr.execute(
+                "UPDATE ir_act_window SET binding_model_id = %s WHERE id = %s",
+                (old_ir_model.id, action.id),
+            )
+        openupgrade.merge_models(self.cr, "openupgradelib.old", "res.partner", "id")
+        self.cr.execute(
+            "SELECT res_model, view_id, search_view_id FROM ir_act_window "
+            "WHERE id = %s",
+            (action.id,),
+        )
+        self.assertEqual(self.cr.fetchone(), ("res.partner", None, None))
+        self.cr.execute(
+            "SELECT view_id FROM ir_act_window_view WHERE act_window_id = %s",
+            (action.id,),
+        )
+        self.assertEqual(set(self.cr.fetchall()), {(None,)})
+        self.cr.execute(
+            "SELECT DISTINCT model FROM ir_ui_view WHERE id IN %s", (tuple(views.ids),)
+        )
+        self.assertEqual(self.cr.fetchall(), [("openupgradelib.old",)])
+        self.cr.execute("SELECT model_id FROM ir_filters WHERE id = %s", ir_filter.ids)
+        self.assertEqual(self.cr.fetchone(), ("res.partner",))
+        if has_binding:
+            self.cr.execute(
+                "SELECT binding_model_id FROM ir_act_window WHERE id = %s",
+                (action.id,),
+            )
+            self.assertEqual(
+                self.cr.fetchone(), (self.env["ir.model"]._get("res.partner").id,)
+            )
+
     def test_add_inherits_parent_xmlids(self):
         """The missing XML ID of the partner of a user is added, but not when
         the partner already has one of its own, like the one of the admin."""
