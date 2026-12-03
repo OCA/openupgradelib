@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenUpgrade API &mdash; OpenUpgrade Library 0.1.dev1+g90a83fd4f documentation</title>
+  <title>OpenUpgrade API &mdash; OpenUpgrade Library 0.1.dev1+g729e01742 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=f80f6b3f"></script>
+      <script src="_static/documentation_options.js?v=410a14bf"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -592,9 +592,10 @@ Odoo performs the regular update cleanup and trying to remove it as well.</p>
 be deleted.</p></li>
 <li><p><strong>parent_field_name</strong> – Name of the many2one field that links a record
 with its parent one, used for obtaining the child records when
-<cite>delete_childs</cite> is enabled. It defaults to “inherit_id” for
-<cite>ir.ui.view</cite> records, and to the <cite>_parent_name</cite> model attribute for
-the rest of the models.</p></li>
+<cite>delete_childs</cite> is enabled. It defaults to the hierarchical field of
+the models not declaring it as <cite>_parent_name</cite> (such as “inherit_id”
+for <cite>ir.ui.view</cite> records), and to the <cite>_parent_name</cite> model attribute
+for the rest of the models.</p></li>
 </ul>
 </dd>
 </dl>
