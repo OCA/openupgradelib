@@ -2163,7 +2163,8 @@ def get_many2one_references(cr):
     if version_info[0] > 19:
         cr.execute(
             """
-            SELECT sub.model, sub.name, sub.relation_model_field, split_part(imf.related, '.', 1)
+            SELECT sub.model, sub.name, sub.relation_model_field,
+                COALESCE(split_part(imf.related, '.', 1), '')
             FROM ir_model_fields imf
             JOIN (
                 SELECT model, name, relation_model_field
