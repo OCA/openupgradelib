@@ -2377,6 +2377,11 @@ def map_values(
     This method does not support mapping m2m, o2m or property fields. \
     For o2m you can migrate the inverse field's column instead.
 
+    The default values (ir.default, from 11.0) of the target field are mapped
+    too. Each one is mapped once, so that a mapping like
+    [('a', 'b'), ('b', 'c')] does not turn 'a' into 'c'. A default mapped to
+    False is kept with no value, so that the field stays empty by default.
+
     .. versionadded:: 8.0
     """
 
@@ -2442,6 +2447,35 @@ def map_values(
                 [row[0] for row in cr.fetchall()],
                 {target_column: new},
             )
+    value_mapping = {
+        old: new for old, new in mapping if old is not True and old is not False
+    }
+    if not value_mapping or not table_exists(cr, "ir_default"):
+        return
+    cr.execute(
+        "SELECT id, model FROM ir_model_fields WHERE name = %s", (target_column,)
+    )
+    field_ids = tuple(
+        field_id
+        for field_id, field_model in cr.fetchall()
+        if get_model2table(field_model) == table
+    )
+    if not field_ids:
+        return
+    cr.execute(
+        "SELECT id, json_value FROM ir_default WHERE field_id IN %s", (field_ids,)
+    )
+    for default_id, json_value in cr.fetchall():
+        try:
+            value = json.loads(json_value)
+        except ValueError:
+            continue
+        if not isinstance(value, (str, int)) or value not in value_mapping:
+            continue
+        cr.execute(
+            "UPDATE ir_default SET json_value = %s WHERE id = %s",
+            (json.dumps(value_mapping[value], ensure_ascii=False), default_id),
+        )
 
 
 def message(cr, module, table, column, message, *args, **kwargs):
