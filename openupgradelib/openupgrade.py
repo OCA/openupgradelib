@@ -3780,9 +3780,10 @@ def delete_records_safely_by_xml_id(
         be deleted.
     :param parent_field_name: Name of the many2one field that links a record
         with its parent one, used for obtaining the child records when
-        `delete_childs` is enabled. It defaults to "inherit_id" for
-        `ir.ui.view` records, and to the `_parent_name` model attribute for
-        the rest of the models.
+        `delete_childs` is enabled. It defaults to the hierarchical field of
+        the models not declaring it as `_parent_name` (such as "inherit_id"
+        for `ir.ui.view` records), and to the `_parent_name` model attribute
+        for the rest of the models.
     """
     errors = (KeyError, IntegrityError)
     if version_info[0] > 6 or version_info[0:2] == (6, 1):
@@ -3791,6 +3792,18 @@ def delete_records_safely_by_xml_id(
         errors = errors + (ValidationError,)
     if version_info[0] > 8:
         errors = errors + (UserError,)
+    parent_field_names = {}
+    if version_info[0] > 12:
+        parent_field_names["survey.question"] = "page_id"
+        parent_field_names["slide.slide"] = "category_id"
+    if version_info[0] < 21:
+        parent_field_names["ir.ui.view"] = "inherit_id"
+        if version_info[0] > 14:
+            parent_field_names["mail.group.message"] = "group_message_parent_id"
+        if version_info[0] > 16:
+            parent_field_names["pos.order.line"] = "combo_parent_id"
+        if version_info[0] > 19:
+            parent_field_names["pos.prep.line"] = "combo_parent_id"
     for xml_id in xml_ids:
         logger.debug("Deleting record for XML-ID %s", xml_id)
         try:
@@ -3799,10 +3812,8 @@ def delete_records_safely_by_xml_id(
             if not record:
                 continue
             if delete_childs:
-                record_parent_field_name = parent_field_name or (
-                    "inherit_id"
-                    if record._name == "ir.ui.view"
-                    else record._parent_name
+                record_parent_field_name = parent_field_name or parent_field_names.get(
+                    record._name, record._parent_name
                 )
                 child_records = _get_child_records(record, record_parent_field_name)
                 if child_records:
