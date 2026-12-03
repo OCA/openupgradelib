@@ -742,7 +742,7 @@ def rename_columns(cr, column_spec):
                 )
 
 
-def rename_fields(env, field_spec, no_deep=False):
+def rename_fields(env, field_spec, no_deep=False, skip_inherit=()):
     """Rename fields. Typically called in the pre script. WARNING: If using
     this on base module, pass the argument ``no_deep`` with True value for
     avoiding the using of the environment (which is not yet loaded).
@@ -758,6 +758,12 @@ def rename_fields(env, field_spec, no_deep=False):
     This method performs also the SQL column renaming, so only one call is
     needed.
 
+    When the database has ``ir_model_inherit`` (from 17.0), the field is also
+    renamed in the models inheriting from the model through ``_inherits``.
+    Rename it explicitly in the models using ``_inherit`` with another
+    ``_name`` and, in 17.0, in the ones inheriting through a ``delegate=True``
+    field.
+
     :param env: Environment/pool variable. The database cursor is the only
       thing needed, but added in prevision of TODO tasks for not breaking
       API later.
@@ -768,6 +774,10 @@ def rename_fields(env, field_spec, no_deep=False):
       * New field name. The name of the new field.
     :param no_deep: If True, avoids to perform any operation that involves
       the environment. Not used for now.
+    :param skip_inherit: names of the models using ``_inherits`` (and of the
+      models inheriting from them) where the field must not be renamed, for
+      instance because they define their own field with the old name. Pass
+      ``"*"`` to rename the field only in the given models.
     """
     cr = env.cr
     for model, table, old_field, new_field in field_spec:
@@ -822,6 +832,32 @@ def rename_fields(env, field_spec, no_deep=False):
                 (new_field, model, old_field),
             )
         rename_field_references(env, [(model, old_field, new_field)])
+        if skip_inherit == "*" or not table_exists(cr, "ir_model_inherit"):
+            continue
+        cr.execute(
+            """
+            SELECT DISTINCT child.model
+            FROM ir_model_inherit imi
+            JOIN ir_model parent ON parent.id = imi.parent_id
+            JOIN ir_model child ON child.id = imi.model_id
+            WHERE parent.model = %s AND imi.parent_field_id IS NOT NULL
+            ORDER BY child.model
+            """,
+            (model,),
+        )
+        for (child,) in cr.fetchall():
+            if child in skip_inherit:
+                continue
+            if not no_deep and child in env.registry:
+                child_table = env.registry[child]._table
+            else:
+                child_table = get_model2table(child)
+            rename_fields(
+                env,
+                [(child, child_table, old_field, new_field)],
+                no_deep=no_deep,
+                skip_inherit=skip_inherit,
+            )
 
 
 def rename_field_references(env, field_spec):
