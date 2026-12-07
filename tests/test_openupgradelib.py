@@ -161,6 +161,156 @@ class TestOpenupgradelib(unittest.TestCase):
         self.assertFalse(admin_partner.exists())
         self.env.cr.execute("ROLLBACK TO SAVEPOINT test")
 
+    def _create_table(self, table, *index_names):
+        self.cr.execute('CREATE TABLE "%s" (old_column integer)' % table)
+        for index_name in index_names:
+            self.cr.execute(
+                'CREATE INDEX "%s" ON "%s" (old_column)' % (index_name, table)
+            )
+
+    def _index_names(self, table):
+        self.cr.execute(
+            "SELECT indexname FROM pg_indexes WHERE tablename = %s", (table,)
+        )
+        return {row[0] for row in self.cr.fetchall()}
+
+    def test_rename_columns(self):
+        """Up to 16.0, the column's index takes the name of the new column"""
+        if openupgrade.version_info[0] >= 17:
+            self.skipTest("Odoo names the indexes another way from 17.0")
+        table = "test_table"
+        self._create_table(table, "test_table_old_column_index")
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new_column")]})
+        self.assertEqual(self._index_names(table), {"test_table_new_column_index"})
+
+    def test_rename_columns_index_on_expression(self):
+        """Up to 16.0, an index on an expression of the column takes the new name
+        too"""
+        if openupgrade.version_info[0] >= 17:
+            self.skipTest("Odoo names the indexes another way from 17.0")
+        table = "test_table"
+        self._create_table(table)
+        self.cr.execute(
+            'CREATE INDEX "test_table_old_column_index" ON "test_table" '
+            "(abs(old_column))"
+        )
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new_column")]})
+        self.assertEqual(self._index_names(table), {"test_table_new_column_index"})
+
+    def test_rename_columns_index_of_another_table(self):
+        """The index of another table under the old index name keeps its name,
+        also when the renamed column has an index of its own"""
+        self.cr.execute('CREATE TABLE "test" (table_old_column integer)')
+        self.cr.execute('CREATE INDEX "test_own_index" ON "test" (table_old_column)')
+        self._create_table("test_table", "test_table_old_column_index")
+        openupgrade.rename_columns(
+            self.cr, {"test": [("table_old_column", "old_column")]}
+        )
+        self.assertEqual(
+            self._index_names("test_table"), {"test_table_old_column_index"}
+        )
+
+    def test_rename_columns_index_of_another_column(self):
+        """The index of another column under the old index name keeps its name,
+        PostgreSQL having cut both names to the same 63 characters, also when the
+        renamed column has an index of its own"""
+        table = "table_whose_two_index_names_postgresql_cuts_the_same"
+        self.cr.execute(
+            'CREATE TABLE "%s" (old_column integer, old_column_2 integer)' % table
+        )
+        self.cr.execute('CREATE INDEX "test_own_index" ON "%s" (old_column)' % table)
+        self.cr.execute(
+            'CREATE INDEX "%s" ON "%s" (old_column_2)'
+            % (table + "_old_column_2_index", table)
+        )
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new")]})
+        self.assertEqual(
+            self._index_names(table), {table + "_old_column", "test_own_index"}
+        )
+
+    def test_rename_columns_index_named_by_16(self):
+        """From 17.0, an index under its 16.0 name takes the 17.0 name"""
+        if openupgrade.version_info[0] < 17:
+            self.skipTest("Odoo names the indexes this way from 17.0")
+        table = "test_table"
+        self._create_table(table, "test_table_old_column_index")
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new_column")]})
+        self.assertEqual(self._index_names(table), {"test_table__new_column_index"})
+
+    def test_rename_columns_index_named_by_17(self):
+        """An index under its 17.0 name takes the 17.0 name for the new column"""
+        if openupgrade.version_info[0] < 17:
+            self.skipTest("Odoo names the indexes this way from 17.0")
+        table = "test_table"
+        self._create_table(table, "test_table__old_column_index")
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new_column")]})
+        self.assertEqual(self._index_names(table), {"test_table__new_column_index"})
+
+    def test_rename_columns_two_indexes(self):
+        """With an index under each name, the one under the 17.0 name is renamed"""
+        if openupgrade.version_info[0] < 17:
+            self.skipTest("Odoo names the indexes this way from 17.0")
+        table = "test_table"
+        self._create_table(
+            table, "test_table_old_column_index", "test_table__old_column_index"
+        )
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new_column")]})
+        self.assertEqual(
+            self._index_names(table),
+            {"test_table_old_column_index", "test_table__new_column_index"},
+        )
+
+    def test_rename_columns_long_index_name(self):
+        """From 17.0, an index under the 17.0 name Odoo shortened takes the
+        shortened 17.0 name for the new column"""
+        if openupgrade.version_info[0] < 17:
+            self.skipTest("Odoo names the indexes this way from 17.0")
+        # Past 63 characters, Odoo keeps the first 54 of the 17.0 name, here the
+        # table's, and adds the crc32 of the whole name: 6951392f for old_column,
+        # ab98a666 for new_column
+        table = "table_whose_index_names_odoo_shortens_to_63_characters"
+        self._create_table(table, table + "_6951392f")
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new_column")]})
+        self.assertEqual(self._index_names(table), {table + "_ab98a666"})
+
+    def test_rename_columns_long_index_name_v16(self):
+        """From 17.0, an index under a 16.0 name that PostgreSQL cut to 63
+        characters takes the shortened 17.0 name for the new column"""
+        if openupgrade.version_info[0] < 17:
+            self.skipTest("Odoo names the indexes this way from 17.0")
+        # ab98a666 is the crc32 of new_column's 17.0 name, as in the test above
+        table = "table_whose_index_names_odoo_shortens_to_63_characters"
+        self._create_table(table, table + "_old_column_index")
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new_column")]})
+        self.assertEqual(self._index_names(table), {table + "_ab98a666"})
+
+    def test_rename_columns_index_of_another_table_named_by_17(self):
+        """From 17.0, the index of another table under the old 17.0 name keeps its
+        name, and the column's index under its 16.0 name takes the new one: names
+        holding two underscores give both indexes one 17.0 name"""
+        if openupgrade.version_info[0] < 17:
+            self.skipTest("Odoo names the indexes this way from 17.0")
+        self._create_table("test__table", "test__table__old_column_index")
+        self.cr.execute('CREATE TABLE "test" (table__old_column integer)')
+        self.cr.execute(
+            'CREATE INDEX "test_table__old_column_index" ON "test" '
+            "(table__old_column)"
+        )
+        openupgrade.rename_columns(
+            self.cr, {"test": [("table__old_column", "new_column")]}
+        )
+        self.assertEqual(
+            self._index_names("test__table"), {"test__table__old_column_index"}
+        )
+        self.assertEqual(self._index_names("test"), {"test__new_column_index"})
+
+    def test_rename_columns_long_table_name(self):
+        """A table with the longest name and no index keeps its name"""
+        table = "table_whose_name_takes_the_63_characters_that_postgresql_allows"
+        self._create_table(table)
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new_column")]})
+        self.assertTrue(openupgrade.table_exists(self.cr, table))
+
     def test_load_data(self):
         admin_user = self.env.ref("base.user_admin")
 
