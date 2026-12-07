@@ -161,6 +161,68 @@ class TestOpenupgradelib(unittest.TestCase):
         self.assertFalse(admin_partner.exists())
         self.env.cr.execute("ROLLBACK TO SAVEPOINT test")
 
+    def _create_table(self, table, *index_names):
+        self.cr.execute('CREATE TABLE "%s" (old_column integer)' % table)
+        for index_name in index_names:
+            self.cr.execute(
+                'CREATE INDEX "%s" ON "%s" (old_column)' % (index_name, table)
+            )
+
+    def _index_names(self, table):
+        self.cr.execute(
+            "SELECT indexname FROM pg_indexes WHERE tablename = %s", (table,)
+        )
+        return {row[0] for row in self.cr.fetchall()}
+
+    def test_rename_columns(self):
+        """The column's index takes the name of the new column"""
+        table = "test_table"
+        self._create_table(table, "test_table_old_column_index")
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new_column")]})
+        self.assertEqual(self._index_names(table), {"test_table_new_column_index"})
+
+    def test_rename_columns_index_on_expression(self):
+        """An index on an expression of the column takes the new name too"""
+        table = "test_table"
+        self._create_table(table)
+        self.cr.execute(
+            'CREATE INDEX "test_table_old_column_index" ON "test_table" '
+            "(abs(old_column))"
+        )
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new_column")]})
+        self.assertEqual(self._index_names(table), {"test_table_new_column_index"})
+
+    def test_rename_columns_index_of_another_table(self):
+        """The index of another table under the old index name keeps its name,
+        also when the renamed column has an index of its own"""
+        self.cr.execute('CREATE TABLE "test" (table_old_column integer)')
+        self.cr.execute('CREATE INDEX "test_own_index" ON "test" (table_old_column)')
+        self._create_table("test_table", "test_table_old_column_index")
+        openupgrade.rename_columns(
+            self.cr, {"test": [("table_old_column", "old_column")]}
+        )
+        self.assertEqual(
+            self._index_names("test_table"), {"test_table_old_column_index"}
+        )
+
+    def test_rename_columns_index_of_another_column(self):
+        """The index of another column under the old index name keeps its name,
+        PostgreSQL having cut both names to the same 63 characters, also when the
+        renamed column has an index of its own"""
+        table = "table_whose_two_index_names_postgresql_cuts_the_same"
+        self.cr.execute(
+            'CREATE TABLE "%s" (old_column integer, old_column_2 integer)' % table
+        )
+        self.cr.execute('CREATE INDEX "test_own_index" ON "%s" (old_column)' % table)
+        self.cr.execute(
+            'CREATE INDEX "%s" ON "%s" (old_column_2)'
+            % (table + "_old_column_2_index", table)
+        )
+        openupgrade.rename_columns(self.cr, {table: [("old_column", "new")]})
+        self.assertEqual(
+            self._index_names(table), {table + "_old_column", "test_own_index"}
+        )
+
     def test_load_data(self):
         admin_user = self.env.ref("base.user_admin")
 
