@@ -202,6 +202,7 @@ __all__ = [
     "get_model2table",
     "get_field2column_type",
     "get_many2one_references",
+    "get_model_name_columns",
     "m2o_to_x2m",
     "float_to_integer",
     "message",
@@ -1012,6 +1013,54 @@ def rename_tables(cr, table_spec):
             )
 
 
+def get_model_name_columns(cr, merging=False):
+    """Return the (table, column) pairs of the database holding a model name
+    without a record id next to it (those are returned by
+    get_many2one_references), skipping the tables of modules not installed
+    and the columns of other versions.
+
+    :param merging: if True, skip the records that can't follow the model
+        when it is merged into another one, as their content, like the arch
+        of a view or the code of a server action, only works on the fields
+        and methods of the old model.
+    """
+    model_name_columns = [
+        ("base_import_mapping", "res_model"),  # base_import
+        ("card_campaign", "res_model"),  # marketing_card
+        ("email_template", "model"),  # email_template <= 8.0
+        ("ir_act_client", "res_model"),  # base
+        ("ir_act_window", "res_model"),  # base
+        ("ir_act_window", "src_model"),  # base <= 12.0
+        ("ir_exports", "resource"),  # base
+        ("ir_filters", "model_id"),  # base
+        ("mail_activity_type", "res_model"),  # mail
+        ("mail_message_subtype", "res_model"),  # mail
+        ("mail_template", "model"),  # mail
+        ("sms_template", "model"),  # sms
+    ]
+    if not merging:
+        model_name_columns += [
+            ("ir_act_report_xml", "model"),  # base
+            ("ir_act_server", "model_name"),  # base
+            ("ir_cron", "model"),  # base <= 10.0
+            ("ir_model_fields_anonymization", "model_name"),  # anonymization <= 11.0
+            ("ir_ui_view", "model"),  # base
+            ("ir_values", "model"),  # base <= 10.0
+        ]
+    cr.execute(
+        """
+        SELECT table_name, column_name
+        FROM information_schema.columns
+        WHERE table_schema = current_schema()
+            AND (table_name, column_name) IN %s
+            AND data_type IN ('character varying', 'text')
+        ORDER BY table_name, column_name
+        """,
+        (tuple(model_name_columns),),
+    )
+    return cr.fetchall()
+
+
 def rename_models(cr, model_spec):
     """
     Rename models. Typically called in the pre script.
@@ -1025,6 +1074,7 @@ def rename_models(cr, model_spec):
     you need to call `rename_tables` method.
     """
     many2one_references = get_many2one_references(cr)
+    model_name_columns = get_model_name_columns(cr)
     for (old, new) in model_spec:
         logger.info("model %s: renaming to %s", old, new)
         _old = old.replace(".", "_")
@@ -1089,14 +1139,6 @@ def rename_models(cr, model_spec):
                 "WHERE name LIKE %s",
                 (new, old + ",%"),
             )
-        logged_query(
-            cr,
-            "UPDATE ir_filters SET model_id = %s WHERE model_id = %s",
-            (
-                new,
-                old,
-            ),
-        )
         logged_query(
             cr,
             "SELECT id FROM ir_model_fields "
@@ -1175,57 +1217,14 @@ def rename_models(cr, model_spec):
                 },
                 skip_no_result=True,
             )
-        # Update export profiles references
-        logged_query(
-            cr,
-            "UPDATE ir_exports SET resource = %s WHERE resource = %s",
-            (new, old),
-        )
-        if column_exists(cr, "ir_act_server", "model_name"):
-            # model_name is a related field that in v11 becomes stored
+        for table, column in model_name_columns:
             logged_query(
                 cr,
-                "UPDATE ir_act_server SET model_name = %s WHERE model_name = %s",
-                (
-                    new,
-                    old,
+                sql.SQL("UPDATE {table} SET {column} = %s WHERE {column} = %s").format(
+                    table=sql.Identifier(table), column=sql.Identifier(column)
                 ),
-            )
-        if is_module_installed(cr, "email_template"):
-            if table_exists(cr, "email_template") and column_exists(
-                cr, "email_template", "model"
-            ):
-                logged_query(
-                    cr,
-                    "UPDATE email_template SET model=%s where model=%s",
-                    (new, old),
-                )
-        if is_module_installed(cr, "mail"):
-            # fortunately, the data model didn't change up to now
-            if table_exists(cr, "mail_message_subtype"):
-                logged_query(
-                    cr,
-                    "UPDATE mail_message_subtype SET res_model=%s "
-                    "where res_model=%s",
-                    (new, old),
-                )
-            if table_exists(cr, "mail_template"):
-                logged_query(
-                    cr,
-                    "UPDATE mail_template SET model=%s where model=%s",
-                    (new, old),
-                )
-        if column_exists(cr, "rating_rating", "parent_res_model"):
-            logged_query(
-                cr,
-                "UPDATE rating_rating SET parent_res_model=%s where parent_res_model=%s",
                 (new, old),
-            )
-        if is_module_installed(cr, "marketing_card"):
-            logged_query(
-                cr,
-                "UPDATE card_campaign SET res_model=%s where res_model=%s",
-                (new, old),
+                skip_no_result=True,
             )
 
     # TODO: signal where the model occurs in references to ir_model
@@ -1256,22 +1255,23 @@ def merge_models(cr, old_model, new_model, ref_field):
         # mail_followers: special case handled below
     ]
     renames += [
-        ("ir_filters", "model_id", "", ""),
-        ("ir_exports", "resource", "", ""),
+        (table, column, "", "")
+        for table, column in get_model_name_columns(cr, merging=True)
+        if table not in ("email_template", "ir_act_window", "mail_template")
+        # email_template, ir_act_window and mail_template: special cases
+        # handled below
     ]
+    if version_info[0] < 10:
+        renames.append(("email_template", "model", "", "model_id"))
     if is_module_installed(cr, "mail"):
         renames += [
-            ("mail_message_subtype", "res_model", "", ""),
             ("mail_template", "model", "", "model_id"),
             ("mail_alias", "", "", "alias_model_id"),
             ("mail_alias", "", "alias_parent_thread_id", "alias_parent_model_id"),
         ]
         if version_info[0] < 15:
             renames.append(("mail_activity_type", "", "", "res_model_id"))
-        else:
-            renames.append(("mail_activity_type", "res_model", "", ""))
     if is_module_installed(cr, "marketing_card"):
-        renames.append(("card_campaign", "res_model", "", ""))
         query = """
             UPDATE card_card c
             SET res_id = mt.id, campaign_id = cc2.id
@@ -1355,6 +1355,51 @@ def merge_models(cr, old_model, new_model, ref_field):
                 "new_model_id": new_model_id,
             },
         )
+    act_window_columns = ["res_model"]
+    if version_info[0] < 13:
+        act_window_columns.append("src_model")
+    for column in act_window_columns:
+        logged_query(
+            cr,
+            sql.SQL(
+                "UPDATE ir_act_window SET {column} = %s WHERE {column} = %s"
+            ).format(column=sql.Identifier(column)),
+            (new_model, old_model),
+        )
+    if version_info[0] > 10:
+        logged_query(
+            cr,
+            """
+            UPDATE ir_act_window iaw
+            SET binding_model_id = new_im.id
+            FROM ir_model old_im, ir_model new_im
+            WHERE old_im.model = %(old_model)s AND new_im.model = %(new_model)s
+                AND iaw.binding_model_id = old_im.id""",
+            {"old_model": old_model, "new_model": new_model},
+        )
+    for column in ("view_id", "search_view_id"):
+        logged_query(
+            cr,
+            sql.SQL(
+                """
+            UPDATE ir_act_window iaw
+            SET {column} = NULL
+            FROM ir_ui_view iuv
+            WHERE iaw.res_model = %(new_model)s AND iaw.{column} = iuv.id
+                AND iuv.model = %(old_model)s"""
+            ).format(column=sql.Identifier(column)),
+            {"old_model": old_model, "new_model": new_model},
+        )
+    logged_query(
+        cr,
+        """
+        UPDATE ir_act_window_view iawv
+        SET view_id = NULL
+        FROM ir_act_window iaw, ir_ui_view iuv
+        WHERE iawv.act_window_id = iaw.id AND iaw.res_model = %(new_model)s
+            AND iawv.view_id = iuv.id AND iuv.model = %(old_model)s""",
+        {"old_model": old_model, "new_model": new_model},
+    )
     if table_exists(cr, "mail_followers"):
         logged_query(
             cr,
@@ -2173,7 +2218,8 @@ def get_many2one_references(cr):
     if version_info[0] > 19:
         cr.execute(
             """
-            SELECT sub.model, sub.name, sub.relation_model_field, split_part(imf.related, '.', 1)
+            SELECT sub.model, sub.name, sub.relation_model_field,
+                COALESCE(split_part(imf.related, '.', 1), '')
             FROM ir_model_fields imf
             JOIN (
                 SELECT model, name, relation_model_field
