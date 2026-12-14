@@ -21,10 +21,18 @@
 
 # A collection of functions split off from openupgrade.py
 # with no or only minimal dependencies
+import ast
 import logging
+import sys
+import tokenize
 
 from lxml.etree import tostring
 from lxml.html import fromstring
+
+if sys.version_info[0] < 3:
+    from StringIO import StringIO
+else:
+    from io import StringIO
 
 logger = logging.getLogger(__name__)
 
@@ -404,4 +412,109 @@ def not_html_empty_where_clause(column):
         )
     )""".format(
         column=column
+    )
+
+
+def _rename_field_in_strings(text, old_field, new_field, match):
+    """Rename a field in the strings of a Python expression stored as text,
+    keeping its quotes, spaces and comments.
+
+    :param match: function receiving the open brackets around the string, the
+      tokens before and after it and its value, and returning whether it is the
+      field to rename.
+    :return: the text with the field renamed, or ``text`` itself when it is not
+      a valid Python expression.
+    """
+    try:
+        tokens = list(tokenize.generate_tokens(StringIO(text).readline))
+    except (tokenize.TokenError, SyntaxError):
+        return text
+    significant = [
+        index
+        for index, token in enumerate(tokens)
+        if token[0] not in (tokenize.NL, tokenize.NEWLINE, tokenize.COMMENT)
+    ]
+    changed = False
+    brackets = []
+    for position, index in enumerate(significant):
+        token_type, token_string = tokens[index][:2]
+        if token_type == tokenize.OP and token_string in "([{":
+            brackets.append(token_string)
+        elif token_type == tokenize.OP and token_string in ")]}":
+            if brackets:
+                brackets.pop()
+        elif token_type == tokenize.STRING:
+            try:
+                value = ast.literal_eval(token_string)
+            except (ValueError, SyntaxError):
+                continue
+            previous = tokens[significant[position - 1]][1] if position else None
+            following = (
+                tokens[significant[position + 1]][1]
+                if position + 1 < len(significant)
+                else None
+            )
+            if match(brackets, previous, following, value):
+                quoted = token_string.lstrip("bBrRuU")
+                new_string = token_string[: -len(quoted)] + quoted.replace(
+                    old_field, new_field, 1
+                )
+                tokens[index] = (token_type, new_string) + tuple(tokens[index][2:])
+                changed = True
+    return tokenize.untokenize(tokens) if changed else text
+
+
+def rename_field_in_domain(domain, old_field, new_field):
+    """Rename a field in a domain stored as text.
+
+    Only the field of each leaf is renamed, also when it is the first step of a
+    path (``old_name.name`` becomes ``new_name.name``). Values, operators,
+    fields after the first step of a path and the leaves of nested domains
+    (``any`` operator, which apply to another model) are kept, and so are the
+    quotes, spaces and comments of the text.
+
+    :param domain: domain written as a Python expression.
+    :param old_field: name of the field before the renaming.
+    :param new_field: name of the field after the renaming.
+    :return: the domain with the field renamed, or ``domain`` itself when it is
+      not a valid Python expression.
+    """
+    return _rename_field_in_strings(
+        domain,
+        old_field,
+        new_field,
+        lambda brackets, previous, following, value: (
+            len(brackets) == 2
+            and brackets[0] == "["
+            and previous in ("(", "[")
+            and following == ","
+            and (value == old_field or value.startswith(old_field + "."))
+        ),
+    )
+
+
+def rename_field_in_dict_keys(text, old_field, new_field):
+    """Rename a field used as key of a dictionary stored as text, like the
+    default values of a mail alias.
+
+    Only the top-level keys are renamed: values and the keys of nested
+    dictionaries are kept, and so are the quotes, spaces and comments of the
+    text.
+
+    :param text: dictionary written as a Python expression.
+    :param old_field: name of the field before the renaming.
+    :param new_field: name of the field after the renaming.
+    :return: the text with the field renamed, or ``text`` itself when it is not
+      a valid Python expression.
+    """
+    return _rename_field_in_strings(
+        text,
+        old_field,
+        new_field,
+        lambda brackets, previous, following, value: (
+            brackets == ["{"]
+            and previous in ("{", ",")
+            and following == ":"
+            and value == old_field
+        ),
     )
