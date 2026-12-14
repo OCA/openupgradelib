@@ -712,6 +712,25 @@ def remove_tables_fks(cr, tables):
             )
 
 
+def _column_index_exists(cr, table, column, index_name):
+    """Check whether the index of that name uses that column of that table"""
+    cr.execute(
+        """
+        SELECT 1
+        FROM pg_attribute AS a
+        JOIN pg_class AS table_rel ON table_rel.oid = a.attrelid
+        JOIN pg_depend AS d ON d.classid = 'pg_class'::regclass
+            AND d.refobjid = a.attrelid
+            AND d.refobjsubid = a.attnum
+        JOIN pg_index AS i ON i.indexrelid = d.objid
+        JOIN pg_class AS index_rel ON index_rel.oid = i.indexrelid
+        WHERE table_rel.relname = %s AND a.attname = %s AND index_rel.relname = %s
+        """,
+        (table, column, index_name),
+    )
+    return cr.fetchone()
+
+
 def rename_columns(cr, column_spec):
     """
     Rename table columns. Typically called in the pre script.
@@ -733,9 +752,20 @@ def rename_columns(cr, column_spec):
                     new,
                 )
             )
-            old_index_name = "%s_%s_index" % (table, old)
-            new_index_name = "%s_%s_index" % (table, new)
-            if len(new_index_name) <= 63:
+            if version_info[0] < 17:
+                old_index_name = "%s_%s_index" % (table, old)
+                new_index_name = "%s_%s_index" % (table, new)
+            else:
+                from odoo.tools.sql import make_index_name
+
+                old_index_name = make_index_name(table, old)
+                old_index_name_v16 = "%s_%s_index" % (table, old)
+                if not _column_index_exists(cr, table, new, old_index_name):
+                    old_index_name = old_index_name_v16
+                new_index_name = make_index_name(table, new)
+            if len(new_index_name) <= 63 and _column_index_exists(
+                cr, table, new, old_index_name
+            ):
                 cr.execute(  # pylint: disable=E8103
                     'ALTER INDEX IF EXISTS "%s" RENAME TO "%s"'
                     % (old_index_name, new_index_name)
