@@ -3363,6 +3363,8 @@ def disable_invalid_filters(env, verbose=True):
                 g = [g]
             for field_expr in g:
                 field = field_expr.split(":")[0]  # Remove date specifiers
+                if key == "pivot_measures" and field == "__count":
+                    continue  # The record count is a measure without field
                 if not columns.get(field):
                     logger.warning(
                         format_message(f) + "as it contains an invalid %s." % key

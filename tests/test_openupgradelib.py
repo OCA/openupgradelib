@@ -260,9 +260,17 @@ class TestOpenupgradelib(unittest.TestCase):
                 "model_id": "res.partner",
             }
         )
+        count_filter = self.env["ir.filters"].create(
+            {
+                "name": "Filter with the record count",
+                "context": "{'pivot_measures': ['__count']}",
+                "model_id": "res.partner",
+            }
+        )
         self.assertTrue(invalid_filter.active)
         openupgrade.disable_invalid_filters(self.env)
         self.assertFalse(invalid_filter.active)
+        self.assertTrue(count_filter.active)
         invalid_filter.active = True
         for field in ("user_id", "user_ids"):
             if field in invalid_filter._fields:
