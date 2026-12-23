@@ -843,18 +843,19 @@ def rename_field_references(env, field_spec):
     """
     cr = env.cr
     for model, old_field, new_field in field_spec:
-        # Rename appearances on export profiles
+        # Rename appearances on export profiles, also at the start of a path
+        # (field/subfield)
         # TODO: Rename when the field is part of a submodel (ex. m2one.field)
         cr.execute(
             """
             UPDATE ir_exports_line iel
-            SET name = %s
+            SET name = %s || substr(iel.name, length(%s) + 1)
             FROM ir_exports ie
-            WHERE iel.name = %s
+            WHERE split_part(iel.name, '/', 1) = %s
                 AND ie.id = iel.export_id
                 AND ie.resource = %s
             """,
-            (new_field, old_field, model),
+            (new_field, old_field, old_field, model),
         )
         # Rename appearances on filters
         # Example of replaced domain: [['field', '=', self], ...]
@@ -922,6 +923,23 @@ def rename_field_references(env, field_spec):
             },
             (model,),
         )
+        # Example of replaced sort: ["field desc", "other_field"]
+        if column_exists(cr, "ir_filters", "sort"):
+            cr.execute(
+                """
+                UPDATE ir_filters
+                SET sort = regexp_replace(
+                    sort, %(old_pattern)s, %(new_pattern)s, 'g'
+                )
+                WHERE model_id = %%s
+                    AND sort ~ %(old_pattern)s
+                """
+                % {
+                    "old_pattern": r"""$$(['"])%s(?=[\s'"])$$""" % old_field,
+                    "new_pattern": r"$$\1%s$$" % new_field,
+                },
+                (model,),
+            )
         # TODO: Rename when the field in ir_ui_view_custom
         if table_exists(env.cr, "mail_alias"):
             # Rename appearances on mail alias
@@ -3345,6 +3363,8 @@ def disable_invalid_filters(env, verbose=True):
                 g = [g]
             for field_expr in g:
                 field = field_expr.split(":")[0]  # Remove date specifiers
+                if key == "pivot_measures" and field == "__count":
+                    continue  # The record count is a measure without field
                 if not columns.get(field):
                     logger.warning(
                         format_message(f) + "as it contains an invalid %s." % key

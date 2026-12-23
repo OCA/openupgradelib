@@ -109,14 +109,40 @@ class TestOpenupgradelib(unittest.TestCase):
                 ),
             }
         )
+        test_filter_3 = self.env["ir.filters"].create(
+            {
+                "name": "test filter 3",
+                "model_id": "ir.module.module",
+                "sort": '["name desc", "category_id", "id desc"]',
+            }
+        )
+        test_export = self.env["ir.exports"].create(
+            {
+                "name": "test export",
+                "resource": "ir.module.module",
+                "export_fields": [
+                    (0, 0, {"name": name})
+                    for name in ("name", "category_id/name", "category_id_2/name")
+                ],
+            }
+        )
         openupgrade.rename_field_references(
             self.env,
             [
                 ("ir.module.module", "name", "renamed_name"),
                 ("ir.module.module", "start_date", "date_start"),
+                ("ir.module.module", "category_id", "categ_id"),
             ],
         )
         openupgrade.openupgrade_tools.invalidate_cache(self.env, flush=True)
+        self.assertEqual(
+            test_filter_3.sort,
+            '["renamed_name desc", "categ_id", "id desc"]',
+        )
+        self.assertEqual(
+            sorted(test_export.export_fields.mapped("name")),
+            ["categ_id/name", "category_id_2/name", "renamed_name"],
+        )
         self.assertEqual(test_filter.domain, "[('renamed_name', '=', 'test')]")
         self.assertEqual(
             test_filter.context,
@@ -234,9 +260,17 @@ class TestOpenupgradelib(unittest.TestCase):
                 "model_id": "res.partner",
             }
         )
+        count_filter = self.env["ir.filters"].create(
+            {
+                "name": "Filter with the record count",
+                "context": "{'pivot_measures': ['__count']}",
+                "model_id": "res.partner",
+            }
+        )
         self.assertTrue(invalid_filter.active)
         openupgrade.disable_invalid_filters(self.env)
         self.assertFalse(invalid_filter.active)
+        self.assertTrue(count_filter.active)
         invalid_filter.active = True
         for field in ("user_id", "user_ids"):
             if field in invalid_filter._fields:
